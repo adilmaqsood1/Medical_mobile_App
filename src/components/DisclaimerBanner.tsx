@@ -1,50 +1,54 @@
-import React from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Banner, Text } from 'react-native-paper';
-import Icon from 'react-native-vector-icons/MaterialIcons';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { colors } from '../utils/colors';
 
-interface DisclaimerBannerProps {
-  visible?: boolean;
-  onDismiss?: () => void;
-}
+export const DisclaimerBanner: React.FC = () => {
+  const [visible, setVisible] = useState(false);
+  const slideAnim = new Animated.Value(-100);
 
-const DisclaimerBanner: React.FC<DisclaimerBannerProps> = ({ 
-  visible = true, 
-  onDismiss 
-}) => {
+  useEffect(() => {
+    checkDisclaimer();
+  }, []);
+
+  const checkDisclaimer = async () => {
+    const acknowledged = await AsyncStorage.getItem('disclaimerAcknowledged');
+    if (!acknowledged) {
+      setVisible(true);
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 500,
+        useNativeDriver: true,
+      }).start();
+    }
+  };
+
+  const handleAcknowledge = async () => {
+    await AsyncStorage.setItem('disclaimerAcknowledged', 'true');
+    Animated.timing(slideAnim, {
+      toValue: -100,
+      duration: 300,
+      useNativeDriver: true,
+    }).start(() => setVisible(false));
+  };
+
+  if (!visible) return null;
+
   return (
-    <Banner
-      visible={visible}
-      actions={onDismiss ? [{ label: 'Dismiss', onPress: onDismiss }] : []}
-      icon={({ size }) => (
-        <Icon name="warning" size={size} color="#ff6b35" />
-      )}
-      style={styles.banner}
-      contentStyle={styles.bannerContent}
-    >
-      <Text style={styles.disclaimerText}>
-        ⚠️ This app is not a substitute for professional medical advice. Always consult a healthcare provider.
-      </Text>
-    </Banner>
+    <Animated.View style={[styles.container, { transform: [{ translateY: slideAnim }] }]}>
+      <Text style={styles.icon}>⚠️</Text>
+      <Text style={styles.text}>This app is not a substitute for professional medical advice. Always consult a healthcare provider.</Text>
+      <TouchableOpacity onPress={handleAcknowledge} style={styles.button}>
+        <Text style={styles.buttonText}>I Understand</Text>
+      </TouchableOpacity>
+    </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
-  banner: {
-    backgroundColor: '#fff3cd',
-    borderBottomWidth: 1,
-    borderBottomColor: '#ffeaa7',
-  },
-  bannerContent: {
-    paddingVertical: 8,
-  },
-  disclaimerText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#856404',
-    textAlign: 'center',
-    flexWrap: 'wrap',
-  },
+  container: { backgroundColor: colors.warning, padding: 16, flexDirection: 'row', alignItems: 'center' },
+  icon: { fontSize: 24, marginRight: 12 },
+  text: { flex: 1, color: colors.secondary, fontSize: 13, fontWeight: '600' },
+  button: { backgroundColor: colors.secondary, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 6 },
+  buttonText: { color: colors.text, fontSize: 12, fontWeight: 'bold' },
 });
-
-export default DisclaimerBanner;
